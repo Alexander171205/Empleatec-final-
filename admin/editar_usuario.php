@@ -1,3 +1,4 @@
+<!-- CAMBIO  de colrores -->
 <?php
 session_start();
 
