@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 "# empleo-full" 
 # Bolsa-de-Empleo-Nelson-Torres
 Desarrollado por 
@@ -32,3 +33,6 @@ Para base de datos el archivo
 // Empleatec.db
 
 Desarrollado por Nexobite 
+=======
+# Empleatec-main
+>>>>>>> d7d885af617efbec23cd2db68cf0055828ad3bb5

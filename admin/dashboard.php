@@ -1,215 +1,158 @@
-<!-- CAMBIO  de colrores -->
-
 <?php
 session_start();
-
-// 1. DIAGNÓSTICO
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
-
-// 2. SEGURIDAD
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header("location:../login.php");
     exit();
 }
-
 require '../constants/db_config.php';
 
-$total_usuarios = 0;
-$total_empleos = 0;
-$total_empresas = 0;
-$myfname = isset($_SESSION['myfname']) ? $_SESSION['myfname'] : "Administrador";
-
 try {
-    $conn = new PDO("mysql:host=$servername;dbname=$dbname", $username, $password);
+    // Definimos el charset para evitar problemas con caracteres especiales
+    $conn = new PDO("mysql:host=$servername;dbname=$dbname;charset=utf8", $username, $password);
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    $total_usuarios = $conn->query("SELECT COUNT(*) FROM tbl_users")->fetchColumn();
-    try { $total_empleos = $conn->query("SELECT COUNT(*) FROM tbl_jobs")->fetchColumn(); } catch (Exception $e) { }
-    try { $total_empresas = $conn->query("SELECT COUNT(*) FROM tbl_users WHERE role = 'employer'")->fetchColumn(); } catch (Exception $e) { }
-
-} catch(PDOException $e) {
-    $error_db = $e->getMessage();
+    
+    $total_postulantes = $conn->query("SELECT COUNT(*) FROM tbl_users WHERE role = 'employee'")->fetchColumn();
+    $total_empresas = $conn->query("SELECT COUNT(*) FROM tbl_users WHERE role = 'employer'")->fetchColumn();
+    $total_vacantes = $conn->query("SELECT COUNT(*) FROM tbl_jobs")->fetchColumn();
+} catch(PDOException $e) { 
+    $total_postulantes = 0;
+    $total_empresas = 0;
+    $total_vacantes = 0;
 }
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Dashboard | EmpleaTec</title>
+    <title>Panel Administrativo | EmpleaTec</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
-
     <style>
-        /* ESTILO BASADO EN TU IMAGEN DE REFERENCIA */
-        body { 
-            font-family: 'Open Sans', sans-serif; 
-            background-color: #ffffff; 
-            margin: 0; 
-        }
-
-        /* BARRA SUPERIOR NEGRA (Como tu header) */
-        .navbar-custom {
-            background-color: #000000;
-            padding: 15px 50px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: white;
-        }
-
-        .navbar-custom h3 { margin: 0; font-size: 1.5rem; font-weight: bold; }
-        .navbar-custom h3 span { color: #e30613; } /* Mantengo el estilo de Empleatec */
-
-        .nav-links-top a {
-            color: #ffffff;
-            text-decoration: none;
-            text-transform: uppercase;
-            font-size: 0.85rem;
-            margin-left: 20px;
-            letter-spacing: 1px;
-            opacity: 0.8;
-        }
-        .nav-links-top a:hover { opacity: 1; }
-
-        /* CONTENEDOR PRINCIPAL */
-        .container-main {
-            max-width: 1100px;
-            margin: 40px auto;
-            padding: 0 20px;
-        }
-
-        .page-title {
-            font-size: 2rem;
-            color: #333;
-            margin-bottom: 5px;
-        }
-
-        .user-welcome {
-            color: #666;
-            margin-bottom: 40px;
-            font-size: 1rem;
-        }
-
-        /* TARJETAS ESTILO PERFIL */
-        .stat-card {
-            background: #fff;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            padding: 30px 20px;
-            text-align: center;
-            transition: all 0.3s ease;
-        }
+        :root { --red: #e30613; --dark: #000; --footer: #262626; }
+        body { background: #f4f4f4; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; min-height: 100vh; }
+        .header { background: var(--dark); padding: 15px 0; border-bottom: 3px solid var(--red); }
+        .logo-gris { height: 50px; filter: grayscale(100%) brightness(2); }
         
-        .stat-card:hover {
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-        }
+        /* Cards de Estadísticas */
+        .stat-card { background: #fff; border-radius: 12px; padding: 35px 20px; text-align: center; transition: 0.3s; text-decoration: none; color: #333; display: block; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .stat-card:hover { transform: translateY(-8px); box-shadow: 0 12px 20px rgba(0,0,0,0.1); }
+        .stat-card i { transition: 0.3s; color: var(--dark); }
+        .stat-card:hover i { color: var(--red); }
+        .stat-val { font-size: 2.5rem; font-weight: 800; color: var(--red); margin: 10px 0; }
+        
+        /* Sección Reportes */
+        .report-section { background: #fff; border-radius: 12px; border-left: 5px solid #1f6e43; }
+        .btn-excel { background-color: #1f6e43; color: white; border: none; transition: 0.3s; font-weight: bold; }
+        .btn-excel:hover { background-color: #165231; color: white; transform: scale(1.02); }
 
-        .icon-circle {
-            width: 60px;
-            height: 60px;
-            background: #f8f9fa;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 15px;
-            color: #999;
-            font-size: 1.5rem;
-            border: 1px solid #eee;
-        }
-
-        .stat-value {
-            font-size: 1.8rem;
-            font-weight: bold;
-            color: #222;
-            margin: 5px 0;
-        }
-
-        .stat-label {
-            color: #888;
-            font-size: 0.9rem;
-            text-transform: none;
-        }
-
-        .btn-logout-small {
-            border: 1px solid #fff;
-            padding: 5px 15px;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            transition: 0.3s;
-        }
+        /* Footer Estilo DieDay Soft */
+        .main-footer { background-color: var(--footer); color: #aaa; padding: 60px 0 20px; margin-top: auto; font-size: 14px; border-top: 5px solid #333; }
+        .footer-title { color: #fff; margin-bottom: 25px; font-size: 18px; text-transform: uppercase; font-weight: bold; }
+        .footer-link { color: #888; display: block; margin-bottom: 12px; text-decoration: none; transition: 0.3s; }
+        .footer-link:hover { color: #fff; padding-left: 5px; }
+        .social-icons-bar { border-top: 1px solid #333; margin-top: 40px; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .social-icons-bar a { color: #888; font-size: 18px; margin-left: 20px; transition: 0.3s; }
+        .social-icons-bar a:hover { color: var(--red); }
     </style>
 </head>
 <body>
 
-<div class="navbar-custom">
-    <div>
-        <h3>EMPLEA<span>TEC</span></h3>
+<header class="header shadow-sm">
+    <div class="container d-flex justify-content-between align-items-center">
+        <img src="../images/IntGris.png" class="logo-gris" alt="Logo INT">
+        <nav>
+            <span class="text-white-50 me-3 d-none d-md-inline">Sesión: <strong>Administrador</strong></span>
+            <a href="../logout.php" class="btn btn-danger btn-sm px-3 fw-bold shadow-sm">CERRAR SESIÓN</a>
+        </nav>
     </div>
-    <div class="nav-links-top d-none d-md-block">
-        <a href="dashboard.php">Inicio</a>
-        <a href="usuarios.php">Usuarios</a>
-        <a href="reportes.php">Reportes</a>
-        <a href="../logout.php" class="btn-logout-small">Cerrar sesión</a>
-    </div>
-</div>
+</header>
 
-<div class="container-main">
+<div class="container mt-5 mb-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-uppercase" style="letter-spacing: 1px;">Panel de Control Administrativo</h2>
+        <div class="bg-danger mx-auto" style="height: 3px; width: 60px;"></div>
+    </div>
     
-    <h1 class="page-title">perfil administrativo</h1>
-    <p class="user-welcome">Ultimo ingreso: <?php echo date('d-m-Y H:i A'); ?></p>
-
-    <hr class="mb-5" style="opacity: 0.1;">
-
-    <div class="row g-4">
+    <div class="row g-4 text-center">
         <div class="col-md-4">
-            <div class="stat-card">
-                <div class="icon-circle">
-                    <i class="fas fa-user"></i>
-                </div>
-                <div class="stat-label">Usuarios Registrados</div>
-                <div class="stat-value"><?php echo $total_usuarios; ?></div>
-            </div>
+            <a href="usuarios.php" class="stat-card">
+                <i class="fa fa-user-graduate fa-3x mb-3"></i>
+                <h5 class="fw-bold text-uppercase small text-muted">Postulantes</h5>
+                <div class="stat-val"><?php echo $total_postulantes; ?></div>
+                <span class="badge bg-dark">Ver Listado</span>
+            </a>
         </div>
-
         <div class="col-md-4">
-            <div class="stat-card">
-                <div class="icon-circle">
-                    <i class="fas fa-briefcase"></i>
-                </div>
-                <div class="stat-label">Empleos Activos</div>
-                <div class="stat-value"><?php echo $total_empleos; ?></div>
-            </div>
+            <a href="vacantes.php" class="stat-card">
+                <i class="fa fa-briefcase fa-3x mb-3"></i>
+                <h5 class="fw-bold text-uppercase small text-muted">Vacantes</h5>
+                <div class="stat-val"><?php echo $total_vacantes; ?></div>
+                <span class="badge bg-dark">Gestionar Ofertas</span>
+            </a>
         </div>
-
         <div class="col-md-4">
-            <div class="stat-card">
-                <div class="icon-circle">
-                    <i class="fas fa-building"></i>
-                </div>
-                <div class="stat-label">Empresas Aliadas</div>
-                <div class="stat-value"><?php echo $total_empresas; ?></div>
-            </div>
+            <a href="empresas.php" class="stat-card">
+                <i class="fa fa-building fa-3x mb-3"></i>
+                <h5 class="fw-bold text-uppercase small text-muted">Empresas Aliadas</h5>
+                <div class="stat-val"><?php echo $total_empresas; ?></div>
+                <span class="badge bg-dark">Ver Directorio</span>
+            </a>
         </div>
     </div>
 
-    <div class="mt-5 p-4 border rounded shadow-sm">
+    <div class="card mt-5 report-section shadow-sm p-4">
+        <div class="row align-items-center">
+            <div class="col-md-5">
+                <h5 class="fw-bold mb-1 text-dark"><i class="fa fa-file-csv text-success me-2"></i>Descarga de Reportes</h5>
+                <p class="text-muted small mb-md-0">Exporta la base de datos a formato Excel (.csv).</p>
+            </div>
+            <div class="col-md-7 text-md-end">
+                <div class="d-grid d-md-flex gap-2 justify-content-md-end">
+                    <a href="descargar_reporte.php?tipo=postulantes" class="btn btn-excel btn-sm px-3">
+                        <i class="fa fa-download me-1"></i> POSTULANTES
+                    </a>
+                    <a href="descargar_reporte.php?tipo=empresas" class="btn btn-excel btn-sm px-3">
+                        <i class="fa fa-download me-1"></i> EMPRESAS
+                    </a>
+                    <a href="descargar_reporte.php?tipo=vacantes" class="btn btn-excel btn-sm px-3">
+                        <i class="fa fa-download me-1"></i> VACANTES
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> <footer class="main-footer">
+    <div class="container">
         <div class="row">
-            <div class="col-md-6 mb-3">
-                <label class="text-muted small d-block">Administrador en turno</label>
-                <div class="border-bottom py-2"><?php echo htmlspecialchars($myfname); ?></div>
+            <div class="col-md-4 mb-4">
+                <h5 class="footer-title">Acerca EmpleaTec</h5>
+                <p>EmpleaTec es tu plataforma integral para la búsqueda de empleo y la gestión de talento. Diseñada especialmente para conectar a profesionales recién graduados y experimentados con las mejores oportunidades laborales.</p>
             </div>
-            <div class="col-md-6 mb-3">
-                <label class="text-muted small d-block">Correo Electrónico</label>
-             <div class="border-bottom py-2"><?php echo isset($_SESSION['email']) ? $_SESSION['email'] : (isset($_SESSION['myemail']) ? $_SESSION['myemail'] : 'admin@int'); ?></div>
+            <div class="col-md-4 mb-4 ps-md-5">
+                <h5 class="footer-title">Enlaces Oficiales</h5>
+                <a href="http://eva.intsuperior.edu.ec/" target="_blank" class="footer-link">Web Institucional</a>
+                <a href="http://siga.institutos.gob.ec:8080" target="_blank" class="footer-link">SIGA</a>
+                <a href="http://eva.intsuperior.edu.ec/aula-virtual/" target="_blank" class="footer-link">Aula Virtual</a>
+            </div>
+            <div class="col-md-4 mb-4">
+                <h5 class="footer-title">Contacto Nelson Torres</h5>
+                <p class="mb-2"><i class="fa fa-location-dot me-2 text-danger"></i> Cayambe, vía Ayora</p>
+                <p class="small text-white-50">Horario Administrativo:<br>02H30 a 18H30</p>
+            </div>
+        </div>
+
+        <div class="social-icons-bar">
+            <div>© 2026 - Desarrollado por <strong>DieDay Soft.</strong></div>
+            <div>
+                <a href="https://chat.whatsapp.com/FlalUqG1CwqFeU1NPCPQId" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
+                <a href="https://www.facebook.com/intsuperior/" target="_blank"><i class="fa-brands fa-facebook-f"></i></a>
+                <a href="https://www.instagram.com/intsuperior/" target="_blank"><i class="fa-brands fa-instagram"></i></a>
             </div>
         </div>
     </div>
+</footer>
 
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

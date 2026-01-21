@@ -129,23 +129,25 @@ include 'constants/check-login.php';
         $imagenes = [];
         $imagenAleatoria = !empty($imagenes) ? $imagenes[array_rand($imagenes)] : 'images/bg_default.jpg';
         ?>
-
-        <div class="hero d-flex justify-content-center align-items-center" 
-            style="background-image:url('<?php echo $imagenAleatoria; ?>'); background-size: cover; background-position: center;">
-            <div class="container">
-                <h1 class="fs-1 fw-normal" style="font-family: 'Roboto', sans-serif;">
-                    <strong>Bolsa de Empleo</strong>
-                    <span class="text-danger">Instituto Nelson Torres</span>
-                </h1>
-                <p>Impulsa tu carrera. Descubre tu próximo desafío profesional con EmpleaTec.</p>
-                <br><br>
-                <div class="center-container" style="display: flex; justify-content: center;">
-                    <a href="https://drive.google.com/file/d/19e-7iqItMdoeZGTXyGHijD7PGuUsugIa/view?usp=drive_link" target="_blank" style="display:inline-block; width: 400px;">
-                        <img src="QR2025Movil.png" alt="qr" style="width: 70%; height: auto; display: block;"/>
-                    </a>
-                </div>
-            </div>
+<div class="hero d-flex justify-content-center align-items-center" 
+    style="background-image:url('<?php echo $imagenAleatoria; ?>'); background-size: cover; background-position: center;">
+    <div class="container">
+        <h1 class="fs-1 fw-normal" style="font-family: 'Roboto', sans-serif;">
+            <strong>Bolsa de Empleo</strong>
+            <span class="text-danger">Instituto Nelson Torres</span>
+        </h1>
+        <p>Impulsa tu carrera. Descubre tu próximo desafío profesional con EmpleaTec.</p>
+        
+        <div class="center-container" style="display: flex; flex-direction: column; align-items: center; margin-top: 30px;">
+            <a href="https://drive.google.com/drive/folders/1d9cSmRHAnhYO5ar7CTFDIni4-qvOKr3n?usp=drive_link" 
+               target="_blank" 
+               style="display:inline-block; width: 250px; background: white; padding: 15px; border-radius: 15px; shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                <img src="QR2025Movil.png" alt="Escanear para descargar APK" style="width: 100%; height: auto; display: block;"/>
+                <p class="text-dark fw-bold mt-2 mb-0" style="font-size: 12px;">ESCANEAME PARA DESCARGAR</p>
+            </a>
         </div>
+    </div>
+</div>
 
         <div class="post-hero bg-light"></div>
 

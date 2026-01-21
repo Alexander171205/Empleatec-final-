@@ -1,4 +1,3 @@
-<!-- CAMBIO  de colrores -->
 <?php
 session_start();
 
@@ -18,26 +17,40 @@ try {
 
     // 2. PROCESO DE ACTUALIZACIÓN
     if (isset($_POST['update'])) {
+        // Recogemos los datos, si vienen vacíos se guardarán como NULL o vacío según tu DB
+        $fname = $_POST['fname'];
+        $lname = $_POST['lname'];
+        $email = $_POST['email'];
+        $role  = $_POST['role'];
+        $phone = $_POST['phone'];
+        $city  = $_POST['city'];
+
         $stmt = $conn->prepare("
             UPDATE tbl_users 
             SET first_name = :fname,
                 last_name = :lname,
                 email = :email,
                 role = :role,
+                phone = :phone,
                 city = :city
             WHERE member_no = :id
         ");
 
         $stmt->execute([
-            ':fname' => $_POST['fname'],
-            ':lname' => $_POST['lname'],
-            ':email' => $_POST['email'],
-            ':role'  => $_POST['role'],
-            ':city'  => $_POST['city'],
+            ':fname' => $fname,
+            ':lname' => $lname,
+            ':email' => $email,
+            ':role'  => $role,
+            ':phone' => $phone,
+            ':city'  => $city,
             ':id'    => $id
         ]);
 
-        header("location:usuarios.php?msg=updated");
+        if ($role == 'employer') {
+            header("location:empresas.php?msg=updated");
+        } else {
+            header("location:usuarios.php?msg=updated");
+        }
         exit();
     }
 
@@ -47,7 +60,7 @@ try {
     $u = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$u) {
-        header("location:usuarios.php");
+        header("location:dashboard.php");
         exit();
     }
 
@@ -59,194 +72,113 @@ try {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Editar Perfil | EmpleaTec</title>
+    <title>Editar Usuario | Admin Nelson Torres</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
-
     <style>
-        /* ESTILO COHERENTE CON DASHBOARD Y USUARIOS */
-        body { 
-            font-family: 'Open Sans', sans-serif; 
-            background-color: #ffffff; 
-            margin: 0; 
-        }
-
-        /* BARRA SUPERIOR NEGRA */
-        .navbar-custom {
-            background-color: #000000;
-            padding: 15px 50px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: white;
-        }
-
-        .navbar-custom h3 { margin: 0; font-size: 1.5rem; font-weight: bold; }
-        .navbar-custom h3 span { color: #e30613; }
-
-        .nav-links-top a {
-            color: #ffffff;
-            text-decoration: none;
-            text-transform: uppercase;
-            font-size: 0.85rem;
-            margin-left: 20px;
-            letter-spacing: 1px;
-            opacity: 0.8;
-        }
-        .nav-links-top a:hover { opacity: 1; }
-
-        /* CONTENEDOR CENTRAL */
-        .container-main {
-            max-width: 800px;
-            margin: 40px auto;
-            padding: 0 20px;
-        }
-
-        .page-title {
-            font-size: 2rem;
-            color: #333;
-            margin-bottom: 5px;
-            text-transform: lowercase;
-        }
-
-        /* FORMULARIO ESTILO PERFIL */
-        .form-section {
-            margin-top: 30px;
-            padding: 30px;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-        }
-
-        .form-label {
-            color: #888;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            margin-bottom: 5px;
-        }
-
-        .form-control, .form-select {
-            border: none;
-            border-bottom: 1px solid #eee;
-            border-radius: 0;
-            padding: 10px 0;
-            font-size: 1rem;
-            color: #333;
-            margin-bottom: 25px;
-        }
-
-        .form-control:focus, .form-select:focus {
-            box-shadow: none;
-            border-bottom: 1px solid #e30613;
-        }
-
-        /* BOTONES */
-        .btn-update {
-            background-color: #333;
-            color: white;
-            border: none;
-            padding: 12px 30px;
-            border-radius: 4px;
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: 0.3s;
-        }
-
-        .btn-update:hover {
-            background-color: #000;
-            color: #fff;
-        }
-
-        .btn-back {
-            border: 1px solid #ddd;
-            color: #666;
-            padding: 8px 20px;
-            border-radius: 4px;
-            text-decoration: none;
-            font-size: 0.8rem;
-            transition: 0.3s;
-        }
-
-        .btn-back:hover {
-            background: #f8f9fa;
-            color: #333;
-        }
+        :root { --red: #e30613; --dark: #000; --footer: #262626; }
+        body { background: #f4f4f4; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; min-height: 100vh; }
+        .header { background: var(--dark); padding: 15px 0; border-bottom: 3px solid var(--red); }
+        .logo-gris { height: 45px; filter: grayscale(100%) brightness(2); }
+        .container-main { max-width: 800px; margin: 40px auto; flex: 1; width: 100%; }
+        .form-section { background: #fff; padding: 40px; border-radius: 8px; border: 1px solid #ddd; }
+        .form-label { color: #888; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; margin-bottom: 5px; }
+        .form-control, .form-select { border: none; border-bottom: 1px solid #eee; border-radius: 0; padding: 10px 0; margin-bottom: 25px; }
+        .form-control:focus { box-shadow: none; border-bottom: 1px solid var(--red); }
+        .main-footer { background-color: var(--footer); color: #aaa; padding: 60px 0 20px; font-size: 14px; border-top: 5px solid #333; }
+        .footer-title { color: #fff; margin-bottom: 25px; font-size: 18px; text-transform: uppercase; }
+        .footer-link { color: #888; display: block; margin-bottom: 12px; text-decoration: none; transition: 0.3s; }
+        .footer-link:hover { color: #fff; padding-left: 5px; }
+        .social-icons-bar { border-top: 1px solid #333; margin-top: 40px; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .social-icons-bar a { color: #888; font-size: 18px; margin-left: 20px; }
     </style>
 </head>
 <body>
 
-<div class="navbar-custom">
-    <div>
-        <h3>EMPLEA<span>TEC</span></h3>
+<header class="header">
+    <div class="container d-flex justify-content-between align-items-center">
+        <img src="../images/IntGris.png" class="logo-gris" alt="Logo INT">
+        <nav><a href="dashboard.php" class="btn btn-outline-light btn-sm px-4">CANCELAR</a></nav>
     </div>
-    <div class="nav-links-top d-none d-md-block">
-        <a href="dashboard.php">Inicio</a>
-        <a href="usuarios.php">Usuarios</a>
-        <a href="reportes.php">Reportes</a>
-        <a href="../logout.php">Cerrar sesión</a>
-    </div>
-</div>
+</header>
 
-<div class="container-main">
-    
-    <div class="d-flex justify-content-between align-items-end mb-4">
-        <div>
-            <h1 class="page-title">editar perfil usuario</h1>
-            <p class="text-muted mb-0">Modifica los datos del registro #<?php echo $u['member_no']; ?></p>
-        </div>
-        <a href="usuarios.php" class="btn-back">CANCELAR</a>
+<div class="container-main px-3">
+    <div class="mb-4 text-center">
+        <h2 class="fw-light text-uppercase">Editar Perfil de Usuario</h2>
+        <p class="text-muted">ID Registro: <strong>#<?php echo $u['member_no']; ?></strong></p>
     </div>
-
-    <?php if(isset($error)): ?>
-        <div class="alert alert-danger"><?php echo $error; ?></div>
-    <?php endif; ?>
 
     <div class="form-section shadow-sm">
         <form method="POST">
             <div class="row">
                 <div class="col-md-6">
-                    <label class="form-label">Nombre</label>
+                    <label class="form-label">Nombres *</label>
                     <input type="text" name="fname" class="form-control" value="<?php echo $u['first_name']; ?>" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">Apellido</label>
-                    <input type="text" name="lname" class="form-control" value="<?php echo $u['last_name']; ?>" required>
+                    <label class="form-label">Apellidos (Opcional)</label>
+                    <input type="text" name="lname" class="form-control" value="<?php echo $u['last_name']; ?>">
                 </div>
-                
                 <div class="col-md-12">
-                    <label class="form-label">Correo Electrónico</label>
+                    <label class="form-label">Correo Electrónico *</label>
                     <input type="email" name="email" class="form-control" value="<?php echo $u['email']; ?>" required>
                 </div>
-
                 <div class="col-md-6">
-                    <label class="form-label">Ciudad / Ubicación</label>
+                    <label class="form-label">Teléfono (Opcional)</label>
+                    <input type="text" name="phone" class="form-control" value="<?php echo $u['phone']; ?>">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Ciudad (Opcional)</label>
                     <input type="text" name="city" class="form-control" value="<?php echo $u['city']; ?>">
                 </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Tipo de Usuario (Rol)</label>
+                <div class="col-md-12">
+                    <label class="form-label">Rol del Usuario</label>
                     <select name="role" class="form-select">
-                        <option value="employee" <?php if($u['role']=='employee') echo 'selected'; ?>>Candidato</option>
-                        <option value="employer" <?php if($u['role']=='employer') echo 'selected'; ?>>Empresa</option>
+                        <option value="employee" <?php if($u['role']=='employee') echo 'selected'; ?>>Candidato / Postulante</option>
+                        <option value="employer" <?php if($u['role']=='employer') echo 'selected'; ?>>Empresa / Empleador</option>
                         <option value="admin" <?php if($u['role']=='admin') echo 'selected'; ?>>Administrador</option>
                     </select>
                 </div>
-
-                <div class="col-md-12 mt-4 text-end">
-                    <button type="submit" name="update" class="btn-update">
-                        <i class="fas fa-save me-2"></i> Actualizar Registro
+                <div class="col-md-12 mt-4 text-center">
+                    <button type="submit" name="update" class="btn btn-dark px-5 py-2 text-uppercase">
+                        Actualizar Datos
                     </button>
+                    <div class="mt-2 small text-muted"></div>
                 </div>
             </div>
         </form>
     </div>
-
 </div>
+
+<footer class="main-footer">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <h5 class="footer-title">Acerca EmpleaTec</h5>
+                <p>Plataforma de vinculación laboral del IST Nelson Torres.</p>
+            </div>
+            <div class="col-md-4 mb-4 ps-md-5">
+                <h5 class="footer-title">Sitios Oficiales</h5>
+                <a href="http://eva.intsuperior.edu.ec/" target="_blank" class="footer-link">Web Institucional</a>
+                <a href="http://siga.institutos.gob.ec:8080" target="_blank" class="footer-link">SIGA</a>
+            </div>
+            <div class="col-md-4 mb-4">
+                <h5 class="footer-title">Contacto</h5>
+                <p class="mb-1">Cayambe, Ecuador</p>
+                <p class="small">Lunes a Viernes | 02H30 a 18H30</p>
+            </div>
+        </div>
+        <div class="social-icons-bar">
+            <div>© 2026 - Desarrollado por <strong>DieDay Soft.</strong></div>
+            <div>
+                <a href="https://chat.whatsapp.com/FlalUqG1CwqFeU1NPCPQId" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
+                <a href="https://www.facebook.com/intsuperior/" target="_blank"><i class="fa-brands fa-facebook-f"></i></a>
+                <a href="https://www.instagram.com/intsuperior/" target="_blank"><i class="fa-brands fa-instagram"></i></a>
+            </div>
+        </div>
+    </div>
+</footer>
 
 </body>
 </html>

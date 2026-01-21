@@ -1,6 +1,7 @@
 <?php
 session_start();
 
+
 if (isset($_SESSION['logged']) && $_SESSION['logged'] == true) {
     $user_online = true;
     $user_role = isset($_SESSION['role']) ? $_SESSION['role'] : 'employee';
